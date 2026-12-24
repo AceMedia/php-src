@@ -57,6 +57,7 @@
 #endif
 
 #include "ftp.h"
+#include "ext/date/php_date.h"
 #include "ext/standard/fsock.h"
 
 #ifdef PHP_WIN32
@@ -1107,10 +1108,9 @@ zend_long ftp_size(ftpbuf_t *ftp, const char *path, const size_t path_len)
 
 time_t ftp_mdtm(ftpbuf_t *ftp, const char *path, const size_t path_len)
 {
-	time_t		stamp;
-	struct tm	*gmt, tmbuf;
 	struct tm	tm;
 	char		*ptr;
+	char		date[128];
 	int		n;
 
 	if (ftp == NULL) {
@@ -1128,25 +1128,11 @@ time_t ftp_mdtm(ftpbuf_t *ftp, const char *path, const size_t path_len)
 	if (n != 6) {
 		return -1;
 	}
-	tm.tm_year -= 1900;
-	tm.tm_mon--;
-	tm.tm_isdst = -1;
 
-	/* figure out the GMT offset */
-	stamp = time(NULL);
-	gmt = php_gmtime_r(&stamp, &tmbuf);
-	if (!gmt) {
-		return -1;
-	}
-	gmt->tm_isdst = -1;
+	/* the reply is in UTC, so the offset of the local time zone must not come into it */
+	snprintf(date, sizeof(date), "%04d-%02d-%02d %02d:%02d:%02d UTC", tm.tm_year, tm.tm_mon, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
 
-	/* apply the GMT offset */
-	tm.tm_sec += stamp - mktime(gmt);
-	tm.tm_isdst = gmt->tm_isdst;
-
-	stamp = mktime(&tm);
-
-	return stamp;
+	return php_parse_date(date, NULL);
 }
 
 bool ftp_delete(ftpbuf_t *ftp, const char *path, const size_t path_len)

@@ -39,6 +39,7 @@
 #endif
 
 #include "php_standard.h"
+#include "ext/date/php_date.h"
 #include "ext/uri/php_uri.h"
 
 #include <sys/types.h>
@@ -859,8 +860,8 @@ static int php_stream_ftp_url_stat(php_stream_wrapper *wrapper, const char *url,
 	if (result == 213) {
 		char *p = tmp_line + 4;
 		int n;
-		struct tm tm, tmbuf, *gmt;
-		time_t stamp;
+		struct tm tm;
+		char date[128];
 
 		while (*p && !isdigit((unsigned char)*p)) {
 			p++;
@@ -875,23 +876,10 @@ static int php_stream_ftp_url_stat(php_stream_wrapper *wrapper, const char *url,
 			goto mdtm_error;
 		}
 
-		tm.tm_year -= 1900;
-		tm.tm_mon--;
-		tm.tm_isdst = -1;
+		/* the reply is in UTC, so the offset of the local time zone must not come into it */
+		snprintf(date, sizeof(date), "%04d-%02d-%02d %02d:%02d:%02d UTC", tm.tm_year, tm.tm_mon, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
 
-		/* figure out the GMT offset */
-		stamp = time(NULL);
-		gmt = php_gmtime_r(&stamp, &tmbuf);
-		if (!gmt) {
-			goto mdtm_error;
-		}
-		gmt->tm_isdst = -1;
-
-		/* apply the GMT offset */
-		tm.tm_sec += (long)(stamp - mktime(gmt));
-		tm.tm_isdst = gmt->tm_isdst;
-
-		ssb->sb.st_mtime = mktime(&tm);
+		ssb->sb.st_mtime = php_parse_date(date, NULL);
 	} else {
 		/* error or unsupported command */
 mdtm_error:

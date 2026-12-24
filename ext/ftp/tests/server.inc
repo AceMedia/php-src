@@ -320,6 +320,9 @@ if ($pid) {
                 case "C":
                 fputs($s, "213 19980705132316\r\n");
                 break;
+                case "moscow":
+                fputs($s, "213 20120601120000\r\n");
+                break;
                 case "19990929043300 File6":
                 fputs($s, "213 19991005213102\r\n");
                 break;
@@ -548,6 +551,10 @@ if ($pid) {
             fputs($s, "213 10\r\n");
         }elseif (preg_match('/^SIZE \/pasvbufferend/', $buf)) {
             fputs($s, "213 10\r\n");
+        }elseif (preg_match('/^SIZE \/moscow/', $buf)) {
+            fputs($s, "213 10\r\n");
+        }elseif (preg_match('/^MDTM \/moscow/', $buf)) {
+            fputs($s, "213 20120601120000\r\n");
         }elseif (preg_match('/^SIZE \/mdtmnodigits/', $buf)) {
             // A longer line with digits, read into the same buffer before MDTM.
             fputs($s, "213 10 bytes (19991005213102)\r\n");
