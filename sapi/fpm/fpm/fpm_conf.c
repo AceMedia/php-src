@@ -179,12 +179,13 @@ static int fpm_conf_is_dir(char *path) /* {{{ */
  */
 static int fpm_conf_expand_pool_name(char **value) {
 	char *token;
+	size_t offset = 0;
 
 	if (!value || !*value) {
 		return 0;
 	}
 
-	while (*value && (token = strstr(*value, "$pool"))) {
+	while (*value && (token = strstr(*value + offset, "$pool"))) {
 		char *buf;
 		char *p2 = token + strlen("$pool");
 
@@ -198,6 +199,9 @@ static int fpm_conf_expand_pool_name(char **value) {
 
 		/* Build a brand new string with the expanded token */
 		spprintf(&buf, 0, "%s%s%s", *value, current_wp->config->name, p2);
+
+		/* Continue after the name, which may itself contain the token */
+		offset = (size_t) (token - *value) + strlen(current_wp->config->name);
 
 		/* Free the previous value and save the new one */
 		free(*value);
